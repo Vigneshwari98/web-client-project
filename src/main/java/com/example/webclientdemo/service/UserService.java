@@ -3,6 +3,9 @@ package com.example.webclientdemo.service;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
+import reactor.util.retry.Retry;
+
+import java.time.Duration;
 
 @Service
 public class UserService {
@@ -24,14 +27,20 @@ public class UserService {
                 )
 
                 .onStatus(
-                        status ->status.is5xxServerError()
+                        status ->status.is5xxServerError(),
                         response->Mono.error(new RuntimeException("Server is down.Try again later"))
+                )
+                .bodyToMono(String.class)
+                .retryWhen(
+                        Retry.fixedDelay(3, Duration.ofSeconds(2))
                 )
 
 
 
 
-                .bodyToMono(String.class)
+
                 .block();
      }
+
+
 }
