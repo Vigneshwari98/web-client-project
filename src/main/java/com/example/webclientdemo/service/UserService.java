@@ -2,6 +2,7 @@ package com.example.webclientdemo.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.publisher.Mono;
 
 @Service
 public class UserService {
@@ -14,7 +15,23 @@ public class UserService {
         return webClient.get()
                 .uri("/users/1")
                 .retrieve()
+                // Handle 4xx errors
+                .onStatus(
+                        status ->status.is4xxClientError(),
+                        response ->response.bodyToMono(String.class)
+                                .flatMap(errorBody ->
+                                        Mono.error(new RuntimeException("client Error:" + errorBody)))
+                )
+
+                .onStatus(
+                        status ->status.is5xxServerError()
+                        response->Mono.error(new RuntimeException("Server is down.Try again later"))
+                )
+
+
+
+
                 .bodyToMono(String.class)
                 .block();
-    }
+     }
 }
